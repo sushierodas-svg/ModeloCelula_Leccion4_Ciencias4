@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Célula-Polis: ¡Tu Aventura en la Ciudad Microscópica!</title>
+    <!-- Tailwind CSS para diseño elástico y moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Quicksand para facilitar la lectura de niños -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght=400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Tema Cósmico Nocturno para LMS */
+        [data-theme="dark"] {
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+
+        /* Animación suave de pulso para partes de la célula */
+        .pulse-soft {
+            animation: soft-pulse 3s infinite ease-in-out;
+        }
+
+        @keyframes soft-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        /* Estilo de etiqueta de mapa permanente */
+        .map-label {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 30;
+            pointer-events: none; /* Permite que el clic pase a través del contenedor al SVG */
+            transition: all 0.2s ease-in-out;
+        }
+
+        /* Solo la burbuja del pin es interactiva */
+        .pin-bubble {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            border: 2px solid white;
+            pointer-events: auto; /* Activa clics solo en la burbuja */
+        }
+
+        /* Texto identificador permanente de cada parte */
+        .pin-text {
+            background-color: rgba(15, 23, 42, 0.9);
+            color: white;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 6px;
+            margin-top: 2px;
+            white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            pointer-events: none; /* Totalmente transparente al puntero del mouse */
+        }
+
+        [data-theme="light"] .pin-text {
+            background-color: rgba(255, 255, 255, 0.95);
+            color: #1e293b;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        /* Clases para destacar distrito seleccionado */
+        .pin-selected .pin-bubble {
+            transform: scale(1.2);
+            box-shadow: 0 0 12px #eab308;
+            border-color: #eab308;
+        }
+
+        .pin-selected .pin-text {
+            background-color: #eab308 !important;
+            color: #1e293b !important;
+            transform: scale(1.05);
+        }
+
+        /* Clickables en el SVG */
+        .svg-district {
+            cursor: pointer;
+            transition: filter 0.2s ease, transform 0.2s ease;
+        }
+        .svg-district:hover {
+            filter: brightness(1.08) drop-shadow(0px 0px 4px rgba(234, 179, 8, 0.4));
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden antialiased">
+
+    <header class="bg-emerald-50 dark:bg-slate-800 border-b-4 border-emerald-200 dark:border-slate-700 p-4 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-emerald-400 to-teal-500 w-11 h-11 rounded-2xl flex items-center justify-center text-white text-2xl font-bold shadow">
+                    🏙️
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-emerald-800 dark:text-emerald-400 tracking-wide leading-tight">
+                        Célula-Polis: La Ciudad Viva
+                    </h1>
+                    <p class="text-xs font-bold text-slate-600 dark:text-slate-300">
+                        ¡Explora las fronteras, aduanas y murallas de la vida microscópica! 🧬
+                    </p>
+                </div>
+            </div>
+
+            <!-- Panel de Estado y Preferencias -->
+            <div class="flex items-center gap-3">
+                <!-- Contador de Estrellas -->
+                <div class="bg-amber-100 dark:bg-amber-950/60 border-2 border-amber-300 rounded-full px-3 py-1 flex items-center gap-1.5 shadow-inner">
+                    <span class="text-lg animate-pulse">⭐</span>
+                    <span class="font-extrabold text-amber-900 dark:text-amber-100 text-xs sm:text-sm">
+                        <span id="star-count">0</span> Puntos
+                    </span>
+                </div>
+
+                <!-- Botón Sonido -->
+                <button onclick="toggleMute()" id="btn-sound" class="bg-sky-400 hover:bg-sky-500 text-white p-2 rounded-xl shadow-md transition-all text-sm" title="Apagar/Encender sonidos">
+                    🔊
+                </button>
+
+                <!-- Botón Día/Noche -->
+                <button onclick="toggleDarkMode()" class="bg-indigo-500 hover:bg-indigo-600 text-white p-2 rounded-xl shadow-md transition-all text-sm" title="Cambiar tema visual">
+                    🌙
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <section class="max-w-7xl w-full mx-auto px-4 mt-4">
+        <div class="bg-gradient-to-r from-emerald-500 via-teal-600 to-sky-600 rounded-2xl p-5 text-white shadow-md relative overflow-hidden">
+            <h2 class="text-lg sm:text-xl font-black mb-1.5 flex items-center gap-2">
+                🕵️‍♂️ Misión Científica: ¿Cómo funciona una célula?
+            </h2>
+            <p class="text-xs sm:text-sm font-bold text-emerald-50 leading-relaxed max-w-5xl">
+                <strong>Situación de Entrada:</strong> Una célula puede compararse perfectamente con una ciudad pequeña. Tiene límites fijos, entradas, salidas y distritos que trabajan juntos para mantenerse con vida. Tu meta es explorar sus fronteras y descubrir cómo la <strong>membrana celular</strong> controla de forma inteligente la entrada de recursos (<strong>permeabilidad</strong>) y por qué las plantas necesitan una resistente <strong>pared celular</strong> externa.
+            </p>
+            <div class="mt-3 flex flex-wrap gap-2 items-center text-[11px]">
+                <span class="bg-emerald-700/50 text-emerald-100 font-extrabold px-3 py-1 rounded-full border border-emerald-400/30">🎯 Meta: Explicar la célula como unidad y distinguir Membrana, Pared y Permeabilidad</span>
+                <span class="bg-amber-400 text-amber-950 font-black px-3 py-1 rounded-full shadow-sm">Nivel de Investigación: 10 Años</span>
+            </div>
+        </div>
+    </section>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        
+        <!-- COLUMNA IZQUIERDA: El Mapa Celular Interactivo -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+            
+            <!-- Selector de Tipo de Célula (Ciudad Animal o Vegetal) -->
+            <div class="flex justify-between items-center bg-white dark:bg-slate-800 p-3 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
+                <span class="text-xs font-black text-slate-500 dark:text-slate-400">CIUDAD A INSPECCIONAR:</span>
+                <div class="flex gap-2">
+                    <button onclick="switchCell('animal')" id="tab-animal" class="flex items-center gap-1.5 px-4 py-2 bg-pink-500 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-md border-b-4 border-pink-700 transform transition-all active:translate-y-0.5">
+                        🦁 Ciudad Animal
+                    </button>
+                    <button onclick="switchCell('plant')" id="tab-plant" class="flex items-center gap-1.5 px-4 py-2 bg-slate-200 text-slate-700 font-extrabold text-xs sm:text-sm rounded-xl transform transition-all">
+                        🌿 Ciudad Vegetal
+                    </button>
+                </div>
+            </div>
+
+            <!-- El Lienzo con Etiquetas Permanentes e Identificadas -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-md border border-slate-200 dark:border-slate-700 flex flex-col justify-between relative overflow-hidden">
+                <div class="text-center mb-2 z-10">
+                    <span class="inline-block bg-emerald-50 dark:bg-slate-900/80 text-emerald-800 dark:text-emerald-300 font-extrabold px-3 py-1 rounded-full text-xs">
+                        👉 Observa los nombres de cada parte y haz clic sobre ellas para leer sus secretos
+                    </span>
+                </div>
+
+                <!-- El Lienzo con el contenedor interactivo corregido con proporción estricta 1:1 -->
+                <div class="relative w-full flex-1 flex justify-center items-center my-2 min-h-[320px] sm:min-h-[360px]" id="canvas-wrapper">
+                    
+                    <!-- CONTENEDOR DE ENCUADRE DE ASPECTO RÍGIDO DE 1:1 (Evita el desfase de píxeles al redimensionarse) -->
+                    <div class="relative w-full max-w-[360px] aspect-square mx-auto" id="interactive-container">
+                        
+                        <!-- SVG CIUDAD CELULAR ANIMAL -->
+                        <svg id="svg-animal" class="w-full h-full drop-shadow-lg pulse-soft" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Membrana Celular (La Frontera Elástica) -->
+                            <path class="svg-district" onclick="selectOrganelle('membrane')" d="M 200,20 C 310,20 380,90 380,200 C 380,310 310,380 200,380 C 90,380 20,310 20,200 C 20,90 90,20 200,20 Z" fill="#fff5f5" stroke="#f43f5e" stroke-width="12" />
+                            <!-- Citoplasma (Suelo Elástico) -->
+                            <path class="svg-district" onclick="selectOrganelle('cytoplasm')" d="M 200,32 C 295,32 368,96 368,200 C 368,304 295,368 200,368 C 105,368 32,304 32,200 C 32,96 105,32 200,32 Z" fill="#fffafb" />
+                            <!-- Citoesqueleto (Calles e Infraestructura) -->
+                            <line x1="50" y1="120" x2="350" y2="280" stroke="#fda4af" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.4"/>
+                            <line x1="310" y1="70" x2="90" y2="330" stroke="#fda4af" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.4"/>
+                            <!-- Retículo Endoplasmático (Fábricas de la ciudad) -->
+                            <path class="svg-district" onclick="selectOrganelle('reticulum')" d="M 115,160 Q 140,125 170,145 T 210,125 T 255,145" fill="none" stroke="#d8b4fe" stroke-width="10" stroke-linecap="round" />
+                            <!-- Núcleo (El Ayuntamiento Central) -->
+                            <circle class="svg-district" onclick="selectOrganelle('nucleus')" cx="200" cy="200" r="50" fill="#edd9ff" stroke="#a855f7" stroke-width="6" />
+                            <circle class="svg-district" onclick="selectOrganelle('nucleus')" cx="190" cy="195" r="18" fill="#7e22ce" />
+                            <!-- Aparato de Golgi (Servicio de Envíos/Delivery) -->
+                            <path class="svg-district" onclick="selectOrganelle('golgi')" d="M 255,255 Q 275,235 310,265 M 265,275 Q 285,255 320,285" fill="none" stroke="#fcd34d" stroke-width="8" stroke-linecap="round" />
+                            <!-- Mitocondrias (Centrales de Energía - Abajo a la Izquierda) -->
+                            <g class="svg-district" onclick="selectOrganelle('mitochondria')" transform="translate(75, 255) rotate(45)">
+                                <rect x="0" y="0" width="30" height="50" rx="15" fill="#f43f5e" stroke="#9f1239" stroke-width="3" />
+                                <path d="M 15,5 Q 5,15 15,25 Q 25,35 15,45" fill="none" stroke="white" stroke-width="2.5" />
+                            </g>
+                            <!-- Lisosomas (Camiones de Limpieza - Arriba a la Izquierda) -->
+                            <circle class="svg-district" onclick="selectOrganelle('lysosome')" cx="95" cy="125" r="14" fill="#06b6d4" stroke="#0891b2" stroke-width="3" />
+                        </svg>
+
+                        <!-- SVG CIUDAD CELULAR VEGETAL -->
+                        <svg id="svg-plant" class="w-full h-full drop-shadow-lg pulse-soft hidden" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Pared Celular Rígida (La Gran Muralla Exterior) -->
+                            <polygon class="svg-district" onclick="selectOrganelle('wall')" points="200,10 370,100 370,300 200,390 30,300 30,100" fill="#bbf7d0" stroke="#16a34a" stroke-width="14" stroke-linejoin="round" />
+                            <!-- Membrana Celular Interna (La Segunda Reja) -->
+                            <polygon class="svg-district" onclick="selectOrganelle('membrane')" points="200,22 355,108 355,292 200,378 45,292 45,108" fill="#ecfdf5" stroke="#10b981" stroke-width="4" stroke-linejoin="round" />
+                            <!-- Citoplasma (Suelo Elástico) -->
+                            <polygon class="svg-district" onclick="selectOrganelle('cytoplasm')" points="200,26 350,111 350,289 200,374 50,289 50,111" fill="#fcfdfb" />
+                            <!-- Gran Vacuola (Gran Depósito de Agua de la Ciudad) -->
+                            <path class="svg-district" onclick="selectOrganelle('vacuole')" d="M 140,150 C 210,120 310,160 310,240 C 310,310 200,330 150,290 C 100,250 80,180 140,150 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="5" />
+                            <!-- Retículo Endoplasmático Vegetal (Fábricas rodeando al Núcleo) -->
+                            <path class="svg-district" onclick="selectOrganelle('reticulum')" d="M 60,110 Q 80,75 120,68 T 160,80" fill="none" stroke="#d8b4fe" stroke-width="8" stroke-linecap="round" />
+                            <!-- Núcleo (Ayuntamiento) -->
+                            <circle class="svg-district" onclick="selectOrganelle('nucleus')" cx="120" cy="110" r="38" fill="#edd9ff" stroke="#a855f7" stroke-width="5" />
+                            <circle class="svg-district" onclick="selectOrganelle('nucleus')" cx="115" cy="105" r="14" fill="#7e22ce" />
+                            <!-- Aparato de Golgi Vegetal (A la izquierda) -->
+                            <path class="svg-district" onclick="selectOrganelle('golgi')" d="M 50,180 Q 70,170 90,195 M 55,195 Q 75,185 95,210" fill="none" stroke="#fcd34d" stroke-width="7" stroke-linecap="round" />
+                            <!-- Cloroplastos (Paneles Solares) -->
+                            <g class="svg-district" onclick="selectOrganelle('chloroplast')" transform="translate(280, 95) rotate(15)">
+                                <rect x="0" y="0" width="28" height="46" rx="14" fill="#15803d" stroke="#14532d" stroke-width="3" />
+                                <circle cx="14" cy="14" r="6" fill="#4ade80" />
+                                <circle cx="14" cy="28" r="6" fill="#4ade80" />
+                            </g>
+                            <!-- Mitocondrias (Centrales de Energía) -->
+                            <g class="svg-district" onclick="selectOrganelle('mitochondria')" transform="translate(80, 280) rotate(-45)">
+                                <rect x="0" y="0" width="26" height="44" rx="13" fill="#f43f5e" stroke="#9f1239" stroke-width="2.5" />
+                                <path d="M 13,4 Q 4,13 13,22 Q 22,31 13,40" fill="none" stroke="white" stroke-width="2" />
+                            </g>
+                        </svg>
+
+                        <!-- Contenedor de Etiquetas Identificadas Permanentes -->
+                        <div id="labels-overlay" class="absolute inset-0 w-full h-full pointer-events-none">
+                            <!-- Generado dinámicamente según la célula activa -->
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Leyenda de Origen de las Partes -->
+                <div class="border-t border-dashed border-slate-200 dark:border-slate-700 pt-3 flex flex-wrap gap-3 justify-center items-center text-[11px] font-bold">
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-pink-500 inline-block"></span> Solo Ciudad Animal</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Solo Ciudad Vegetal</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-purple-500 inline-block"></span> Presente en Ambas</span>
+                </div>
+            </div>
+
+            <!-- Directorio de Acceso Rápido para hacer Clic Directamente -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-700">
+                <h4 class="text-xs font-black text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-1.5">
+                    🗂️ Lista Completa de Distritos Urbanos (Haz clic en cualquiera):
+                </h4>
+                <div id="quick-directory" class="flex flex-wrap gap-2">
+                    <!-- Rellenado dinámicamente con botones amigables -->
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUMNA DERECHA: Panel de Detalles y Aprendizaje Interactivos -->
+        <section class="lg:col-span-5 flex flex-col gap-4">
+            
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-md border border-slate-200 dark:border-slate-700 flex flex-col h-full justify-between">
+                
+                <!-- Pestañas de Investigación del Cuaderno de Célula-Polis -->
+                <div class="flex justify-between border-b-2 border-slate-200 dark:border-slate-700 pb-2 mb-4 overflow-x-auto gap-2">
+                    <button onclick="switchRightTab('info')" id="tab-sec-info" class="font-extrabold text-xs px-3 py-2 rounded-xl transition-all shrink-0">
+                        🔍 Descubrir
+                    </button>
+                    <button onclick="switchRightTab('permeability')" id="tab-sec-permeability" class="font-extrabold text-xs px-3 py-2 rounded-xl transition-all shrink-0">
+                        👮 Aduana (Permeabilidad)
+                    </button>
+                    <button onclick="switchRightTab('quiz')" id="tab-sec-quiz" class="font-extrabold text-xs px-3 py-2 rounded-xl transition-all shrink-0">
+                        🎮 Súper Quiz
+                    </button>
+                    <button onclick="switchRightTab('notes')" id="tab-sec-notes" class="font-extrabold text-xs px-3 py-2 rounded-xl transition-all shrink-0">
+                        🏗️ Tu Proyecto
+                    </button>
+                </div>
+
+                <!-- PESTAÑA 1: EXPLORAR DETALLES CIENTÍFICOS (Lenguaje simplificado pero riguroso) -->
+                <div id="sec-info" class="tab-content block flex-1 space-y-4">
+                    <div id="info-content" class="flex flex-col gap-3">
+                        
+                        <!-- Cabecera del Distrito -->
+                        <div class="flex items-center justify-between bg-emerald-50 dark:bg-slate-900/40 p-3 rounded-2xl border-l-4 border-emerald-500">
+                            <div>
+                                <span class="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block" id="org-meta">DISTRITO CELULAR</span>
+                                <h3 class="text-lg font-black text-slate-800 dark:text-slate-100" id="org-name">El Núcleo</h3>
+                            </div>
+                            <span id="org-presence" class="text-[10px] font-black px-2.5 py-1 rounded-full text-white bg-purple-500">Ambas</span>
+                        </div>
+
+                        <!-- Metáfora de la Ciudad -->
+                        <div class="bg-amber-50 dark:bg-amber-950/20 p-3 rounded-xl border border-amber-200 dark:border-amber-900/60 shadow-sm">
+                            <span class="text-[11px] font-black text-amber-700 dark:text-amber-400 block">🏙️ EQUIVALENTE URBANO:</span>
+                            <p class="text-sm font-extrabold text-amber-900 dark:text-amber-200 mt-0.5" id="org-analogy">El Ayuntamiento</p>
+                        </div>
+
+                        <!-- Qué es en la célula (Científico, pero simple) -->
+                        <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border border-slate-100 dark:border-slate-700">
+                            <span class="text-[11px] font-black text-slate-500 dark:text-slate-400 block">🔬 ¿QUÉ ES CIENTÍFICAMENTE?</span>
+                            <p class="text-xs text-slate-700 dark:text-slate-300 font-semibold mt-0.5 leading-relaxed" id="org-desc">
+                                Es el centro de mando que guarda el material genético (ADN) de la célula.
+                            </p>
+                        </div>
+
+                        <!-- Su trabajo específico (Función de la unidad) -->
+                        <div class="bg-sky-50 dark:bg-sky-950/20 p-3 rounded-xl border border-sky-100 dark:border-sky-900/60">
+                            <span class="text-[11px] font-black text-sky-700 dark:text-sky-400 block">⚙️ SU FUNCIÓN CLAVE:</span>
+                            <p class="text-xs text-sky-900 dark:text-sky-200 font-semibold mt-0.5 leading-relaxed" id="org-func">
+                                Controlar todas las actividades de nutrición, crecimiento y el momento preciso de dividirse para hacer copias de sí misma.
+                            </p>
+                        </div>
+
+                        <!-- Por qué mantiene con vida al ser vivo -->
+                        <div class="bg-rose-50 dark:bg-rose-950/20 p-3 rounded-xl border border-rose-100 dark:border-rose-900/60">
+                            <span class="text-[11px] font-black text-rose-700 dark:text-rose-400 block">❤️ ¿POR QUÉ ES UNA UNIDAD DE VIDA?</span>
+                            <p class="text-xs text-rose-900 dark:text-rose-200 font-semibold mt-0.5 leading-relaxed" id="org-importance">
+                                Organiza el correcto funcionamiento interno permitiendo que la célula permanezca viva, responda al entorno y coopere con otras células.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PESTAÑA 2: CONTROL DE ADUANA (EXPERIMENTO DE PERMEABILIDAD) -->
+                <div id="sec-permeability" class="tab-content hidden flex-1 flex flex-col gap-3">
+                    <div class="bg-emerald-50 dark:bg-slate-900/40 p-3 rounded-xl border border-emerald-200 dark:border-slate-800">
+                        <h4 class="text-xs sm:text-sm font-black text-emerald-800 dark:text-emerald-400">👮 Laboratorio de Permeabilidad Selectiva</h4>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                            La <strong>membrana celular</strong> es una frontera semipermeable. Actúa como el oficial de control: decide sabiamente qué sustancias deja pasar (nutrientes necesarios) y qué amenazas bloquea.
+                        </p>
+                    </div>
+
+                    <!-- Minijuego interactivo de la Aduana de Célula-Polis -->
+                    <div class="bg-slate-50 dark:bg-slate-900 border-4 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col items-center justify-center min-h-[180px] relative">
+                        
+                        <!-- Elemento que intenta entrar -->
+                        <div id="customs-box" class="flex flex-col items-center justify-center gap-1.5 py-2">
+                            <div id="customs-emoji" class="text-5xl animate-bounce">💧</div>
+                            <div class="text-center">
+                                <span id="customs-name" class="font-extrabold text-sm text-slate-800 dark:text-white block">Moléculas de Agua</span>
+                                <span id="customs-type" class="text-[9px] font-black text-emerald-600 dark:text-emerald-400 uppercase">Nutriente Vital</span>
+                            </div>
+                        </div>
+
+                        <!-- Botones de Acción del Oficial de Frontera -->
+                        <div class="flex gap-3 w-full mt-3">
+                            <button onclick="handleCustomsDecision(false)" class="flex-1 bg-rose-500 hover:bg-rose-600 text-white font-extrabold py-2.5 px-2 rounded-xl border-b-4 border-rose-700 text-xs transition-all active:translate-y-0.5">
+                                ❌ Bloquear Entrada
+                            </button>
+                            <button onclick="handleCustomsDecision(true)" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-2.5 px-2 rounded-xl border-b-4 border-emerald-700 text-xs transition-all active:translate-y-0.5">
+                                ✅ Dejar Entrar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Puntuación del Experimento -->
+                    <div class="bg-amber-50 dark:bg-amber-950/20 p-3 rounded-xl border border-amber-200 dark:border-amber-900 flex justify-between items-center text-xs">
+                        <span class="font-bold text-amber-900 dark:text-amber-200">🔍 Racha de Aciertos: <span id="customs-streak">0</span></span>
+                        <span class="bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-100 px-2.5 py-0.5 rounded-full font-black text-[10px]" id="customs-record">Récord: 0</span>
+                    </div>
+                </div>
+
+                <!-- PESTAÑA 3: DESAFÍO SÚPER QUIZ -->
+                <div id="sec-quiz" class="tab-content hidden flex-1">
+                    
+                    <!-- Intro del Quiz -->
+                    <div id="quiz-intro-view" class="text-center py-4 flex flex-col items-center gap-3">
+                        <div class="text-5xl animate-bounce">🔬🔎</div>
+                        <h3 class="text-lg font-black text-emerald-800 dark:text-emerald-400">
+                            ¡La Patrulla Científica!
+                        </h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-400 font-bold max-w-sm">
+                            Resuelve los acertijos del laboratorio sobre células, membranas y paredes protectoras. ¡Gana 5 estrellas con cada respuesta correcta!
+                        </p>
+                        <button onclick="startQuiz()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold py-2.5 px-6 rounded-xl text-xs sm:text-sm shadow-md transition-all">
+                            🏁 Iniciar Cuestionario
+                        </button>
+                    </div>
+
+                    <!-- Preguntas Dinámicas -->
+                    <div id="quiz-q-view" class="hidden flex flex-col gap-3">
+                        <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-900 p-2.5 rounded-xl text-[10px] font-black">
+                            <span class="text-slate-500" id="quiz-q-index">PREGUNTA 1 DE 5</span>
+                            <span class="text-amber-500" id="quiz-q-score">🌟 ESTRELLAS: 0</span>
+                        </div>
+                        
+                        <!-- Barra de progreso -->
+                        <div class="w-full h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                            <div id="quiz-progress-bar" class="h-full bg-emerald-500 transition-all" style="width: 0%"></div>
+                        </div>
+
+                        <div class="bg-emerald-50/40 dark:bg-slate-900/40 p-3.5 rounded-xl border border-emerald-100 dark:border-slate-800">
+                            <p class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 leading-relaxed" id="quiz-q-text">
+                                Cargando acertijo...
+                            </p>
+                        </div>
+
+                        <div id="quiz-options" class="flex flex-col gap-2">
+                            <!-- Botones insertados dinámicamente -->
+                        </div>
+                    </div>
+
+                    <!-- Resultados de la Patrulla -->
+                    <div id="quiz-results-view" class="hidden text-center py-4 flex flex-col items-center gap-3">
+                        <div id="quiz-feedback-emoji" class="text-6xl">🏆</div>
+                        <h3 class="text-lg font-black text-slate-800 dark:text-slate-100" id="quiz-feedback-title">
+                            ¡Misión Completada, Inspector!
+                        </h3>
+                        <div class="bg-yellow-50 dark:bg-yellow-950/20 px-4 py-2.5 rounded-xl border border-yellow-300">
+                            <p class="text-xs font-black text-yellow-800 dark:text-yellow-300">
+                                Conseguiste <span id="quiz-score-stars">0</span> estrellas adicionales ⭐
+                            </p>
+                        </div>
+                        <button onclick="resetQuiz()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-md transition-all">
+                            🔄 Volver a Jugar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PESTAÑA 4: PROYECTO CREATIVO DE MAQUETA (Conexión reflexiva con el aula de clase) -->
+                <div id="sec-notes" class="tab-content hidden flex-1 flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-sm font-black text-slate-800 dark:text-emerald-400 mb-1 flex items-center gap-1.5">
+                            🏗️ Diseña tu Maqueta de Célula-Polis
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-3 font-semibold leading-relaxed">
+                            ¿Te animas a construir tu propia ciudad celular en casa o en la escuela? Usa estas preguntas creativas para pensar qué elementos reciclados te servirán mejor. ¡Haz clic sobre cada una para ver ideas inspiradoras!
+                        </p>
+                        
+                        <div class="space-y-2">
+                            <button onclick="toggleMaquetInfo(1)" class="w-full text-left bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all flex flex-col gap-1">
+                                <span class="text-emerald-700 dark:text-emerald-400 font-extrabold">🧱 1. ¿Cómo represento la Pared Celular (la gran muralla)?</span>
+                                <span id="mq-info-1" class="hidden text-[11px] text-slate-600 dark:text-slate-300 font-semibold leading-relaxed mt-1">
+                                    ¡Recuerda que solo las plantas tienen esta muralla externa y es muy rígida! Podrías usar una caja firme de zapatos, cartones de huevo recortados en forma de hexágono o ramitas de madera real para demostrar su resistencia.
+                                </span>
+                            </button>
+
+                            <button onclick="toggleMaquetInfo(2)" class="w-full text-left bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all flex flex-col gap-1">
+                                <span class="text-sky-700 dark:text-sky-400 font-extrabold">🎈 2. ¿Y la Membrana Celular (la aduana flexible)?</span>
+                                <span id="mq-info-2" class="hidden text-[11px] text-slate-600 dark:text-slate-300 font-semibold leading-relaxed mt-1">
+                                    Al ser flexible y elástica, puedes rodear tu ciudad usando un globo desinflado pero estirado, una cinta de plastilina suave o cordón de lana de colores brillante que represente esta maravillosa barrera inteligente.
+                                </span>
+                            </button>
+
+                            <button onclick="toggleMaquetInfo(3)" class="w-full text-left bg-slate-50 dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all flex flex-col gap-1">
+                                <span class="text-amber-700 dark:text-amber-400 font-extrabold">💧 3. ¿Cómo demuestro la Permeabilidad?</span>
+                                <span id="mq-info-3" class="hidden text-[11px] text-slate-600 dark:text-slate-300 font-semibold leading-relaxed mt-1">
+                                    ¡Haz un experimento interactivo de verdad! Puedes usar una malla de red plástica o un colador de cocina para simular la membrana. Demuestra cómo deja pasar arena fina (nutrientes pequeños) pero frena piedras grandes (virus invasores).
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 mt-4 text-center">
+                        <span class="text-[10px] font-black text-slate-500 dark:text-slate-400 block uppercase">🚀 TU RETO CIENTÍFICO</span>
+                        <p class="text-[11px] font-bold text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                            ¡Usa tu imaginación, reúne tapas de botellas, botones, lanas y cajas, y asombra a todos con tu Maqueta de Célula-Polis en tu escuela!
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- Notificaciones Flotantes Integradas (Sin Alert) -->
+    <div id="app-toast" class="fixed bottom-4 right-4 bg-slate-900 text-white text-xs font-black px-4 py-2.5 rounded-xl shadow-2xl z-[1000] transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-2">
+        <span id="toast-icon">✨</span>
+        <span id="toast-message">Misión en progreso...</span>
+    </div>
+
+    <script>
+        // Base de Datos Científica con Coordenadas Corregidas Milimétricamente
+        const organellesData = {
+            nucleus: {
+                name: "El Núcleo 🧠",
+                presence: "both",
+                emoji: "🧠",
+                analogy: "El Ayuntamiento (Palacio Municipal) 🏛️",
+                desc: "Es el centro de control principal de la célula eucariota. Es una estructura redonda rodeada por una envoltura donde se protege el ADN (ácido desoxirribonucleico).",
+                function: "Almacenar la información genética y coordinar todas las funciones celulares de respiración, nutrición y división.",
+                importance: "Contiene las instrucciones maestras de vida. Sin él, la célula no sabría qué tareas realizar y dejaría de funcionar.",
+                coords: { animal: { x: 50, y: 50 }, plant: { x: 30, y: 28 } }
+            },
+            mitochondria: {
+                name: "Mitocondria 🔋",
+                presence: "both",
+                emoji: "🔋",
+                analogy: "La Central Eléctrica de la Ciudad ⚡",
+                desc: "Es un organelo alargado de doble membrana que flota en el citoplasma. Realiza el proceso químico de la respiración celular.",
+                function: "Combinar los nutrientes que entran a la célula con oxígeno para transformarlos en energía química (ATP).",
+                importance: "Es el motor energético que da el combustible necesario para que todos los demás organelos realicen sus tareas.",
+                coords: { animal: { x: 23, y: 70 }, plant: { x: 23, y: 76 } }
+            },
+            chloroplast: {
+                name: "Cloroplasto ☀️🍳",
+                presence: "plant",
+                emoji: "☀️",
+                analogy: "Los Paneles Solares Cocineros 🍳",
+                desc: "Es un organelo exclusivo de plantas y algas que posee un pigmento verde llamado clorofila para capturar la radiación del sol.",
+                function: "Llevar a cabo la fotosíntesis, fabricando azúcares (glucosa) a partir de agua, aire y luz solar, liberando además oxígeno.",
+                importance: "Permite la nutrición autótrofa de las plantas y produce el oxígeno indispensable para todos los seres vivos del planeta.",
+                coords: { animal: null, plant: { x: 74, y: 30 } }
+            },
+            vacuole: {
+                name: "Gran Vacuola 💧",
+                presence: "plant",
+                emoji: "💧",
+                analogy: "El Depósito Gigante de Agua 💧",
+                desc: "Es un gigantesco saco rodeado por una membrana que en las células de las plantas llega a ocupar casi todo el espacio interno.",
+                function: "Almacenar grandes reservas de agua y nutrientes, y generar empuje hacia afuera (presión de turgencia).",
+                importance: "Mantiene la hidratación celular. Si pierde agua, la célula se debilita y la planta completa se marchita.",
+                coords: { animal: null, plant: { x: 50, y: 60 } }
+            },
+            golgi: {
+                name: "Aparato de Golgi 📦",
+                presence: "both",
+                emoji: "📦",
+                analogy: "La Oficina de Envíos y Delivery 📦",
+                desc: "Es un grupo de saquitos planos y apilados que reciben los materiales fabricados en las zonas industriales de la célula.",
+                function: "Procesar, empaquetar, etiquetar y despachar proteínas y grasas hacia su destino correcto en la célula o el exterior.",
+                importance: "Garantiza que todos los productos viajen ordenadamente por conductos seguros hacia donde se necesitan.",
+                coords: { animal: { x: 71, y: 68 }, plant: { x: 18, y: 48 } }
+            },
+            reticulum: {
+                name: "El Retículo 🏗️",
+                presence: "both",
+                emoji: "🏗️",
+                analogy: "La Gran Zona Industrial 🏗️",
+                desc: "Es un laberinto gigante de canales membranosos interconectados que nacen directamente pegados al núcleo celular.",
+                function: "Sintetizar (fabricar) proteínas esenciales y lípidos (grasitas protectoras), y ayudar a transportarlos.",
+                importance: "Es el constructor principal que produce los ladrillos moleculares para reparar o hacer crecer la célula.",
+                coords: { animal: { x: 46, y: 34 }, plant: { x: 30, y: 18 } }
+            },
+            wall: {
+                name: "Pared Celular 🛡️",
+                presence: "plant",
+                emoji: "🛡️",
+                analogy: "La Gran Muralla de Piedra 🛡️",
+                desc: "Es una armadura rígida de celulosa que envuelve por completo la membrana de las células vegetales.",
+                function: "Brindar soporte estructural sólido, forma definida y protección mecánica ante golpes o exceso de agua.",
+                importance: "Como las plantas no tienen huesos, estas paredes microscópicas unidas actúan como el esqueleto que las mantiene erguidas.",
+                coords: { animal: null, plant: { x: 10, y: 24 } }
+            },
+            membrane: {
+                name: "Membrana Celular 👮",
+                presence: "both",
+                emoji: "👮",
+                analogy: "La Reja de la Aduana Inteligente 👮",
+                desc: "Es una película elástica, delgada y viva que delimita a absolutamente todas las células del planeta.",
+                function: "Controlar el paso selectivo de agua y nutrientes indispensables hacia adentro, y permitir la salida de desechos.",
+                importance: "Mantiene la homeostasis (el equilibrio interno) y defiende a la célula del ataque directo de toxinas o bacterias.",
+                coords: { animal: { x: 15, y: 20 }, plant: { x: 14, y: 29 } }
+            },
+            lysosome: {
+                name: "El Lisosoma 🧹",
+                presence: "animal",
+                emoji: "🧹",
+                analogy: "El Camión de Reciclaje y Limpieza 🧹",
+                desc: "Pequeñas esferas membranosas que contienen enzimas digestivas ácidas muy potentes.",
+                function: "Digerir nutrientes complejos que entran, y degradar (destruir) organelos viejos o dañados para reciclarlos.",
+                importance: "Evita la acumulación de desechos que asfixiarían el citoplasma, convirtiendo la basura celular en materia prima.",
+                coords: { animal: { x: 24, y: 31 }, plant: null }
+            },
+            cytoplasm: {
+                name: "El Citoplasma 🍮",
+                presence: "both",
+                emoji: "🍮",
+                analogy: "El Suelo de Gelatina Amortiguadora 🍮",
+                desc: "Es el medio gelatinoso acuoso que llena por completo el espacio entre la membrana exterior y el núcleo.",
+                function: "Sostener físicamente a los organelos celulares para evitar que choquen de forma destructiva y albergar nutrientes.",
+                importance: "Ofrece el medio físico perfecto para que ocurran millones de reacciones metabólicas necesarias para la vida.",
+                coords: { animal: { x: 62, y: 22 }, plant: { x: 50, y: 15 } }
+            }
+        };
+
+        // Estado Global
+        let currentCell = 'animal';
+        let activeOrganelle = 'nucleus';
+        let isMuted = false;
+
+        // Recuperar progreso guardado
+        let stars = parseInt(localStorage.getItem('cel_polis_stars') || '0');
+        document.getElementById('star-count').innerText = stars;
+
+        // Generador de sonidos 8-Bits sintetizados mediante Web Audio
+        let audioCtx = null;
+
+        function playSound(freq, duration, type = 'sine') {
+            if (isMuted) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.frequency.value = freq;
+                osc.type = type;
+
+                gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration/1000);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration/1000);
+            } catch (e) {
+                // Previene bloqueos de permisos de navegadores
+            }
+        }
+
+        function playToneSuccess() {
+            playSound(523.25, 100, 'sine'); // Do
+            setTimeout(() => playSound(659.25, 120, 'sine'), 90); // Mi
+        }
+
+        function playToneError() {
+            playSound(220, 250, 'sawtooth'); // Grave
+        }
+
+        function playToneFanfare() {
+            playSound(523.25, 80, 'triangle');
+            setTimeout(() => playSound(659.25, 80, 'triangle'), 80);
+            setTimeout(() => playSound(783.99, 80, 'triangle'), 160);
+            setTimeout(() => playSound(1046.50, 300, 'triangle'), 240);
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.getElementById('btn-sound').innerText = isMuted ? '🔇' : '🔊';
+            showToast(isMuted ? "Sonidos de Célula-Polis desactivados 🔇" : "Sonidos retro reactivados 🔊", "🔊");
+        }
+
+        function toggleDarkMode() {
+            const current = document.documentElement.getAttribute('data-theme');
+            const target = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', target);
+            showToast(target === 'dark' ? "Modo Cósmico Activo 🌌" : "Modo Soleado Activo ☀️", "✨");
+            playSound(380, 100, 'triangle');
+        }
+
+        function switchCell(type) {
+            currentCell = type;
+            playSound(type === 'animal' ? 330 : 440, 120, 'sine');
+
+            const tabAnimal = document.getElementById('tab-animal');
+            const tabPlant = document.getElementById('tab-plant');
+
+            if (type === 'animal') {
+                tabAnimal.className = "flex items-center gap-1.5 px-4 py-2 bg-pink-500 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-md border-b-4 border-pink-700 transform transition-all active:translate-y-0.5";
+                tabPlant.className = "flex items-center gap-1.5 px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-extrabold text-xs sm:text-sm rounded-xl transform transition-all";
+                document.getElementById('svg-animal').classList.remove('hidden');
+                document.getElementById('svg-plant').classList.add('hidden');
+            } else {
+                tabPlant.className = "flex items-center gap-1.5 px-4 py-2 bg-emerald-500 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-md border-b-4 border-emerald-700 transform transition-all active:translate-y-0.5";
+                tabAnimal.className = "flex items-center gap-1.5 px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-extrabold text-xs sm:text-sm rounded-xl transform transition-all";
+                document.getElementById('svg-plant').classList.remove('hidden');
+                document.getElementById('svg-animal').classList.add('hidden');
+            }
+
+            // Si el organelo actual no existe en el nuevo modelo, cambiar al Núcleo por defecto
+            if (!organellesData[activeOrganelle].coords[currentCell]) {
+                activeOrganelle = 'nucleus';
+            }
+
+            renderLabelsAndPins();
+            renderQuickDirectory();
+            selectOrganelle(activeOrganelle, false);
+        }
+
+        // Renderizado del pin y de la etiqueta permanente identificada en la célula
+        function renderLabelsAndPins() {
+            const overlay = document.getElementById('labels-overlay');
+            overlay.innerHTML = '';
+
+            Object.entries(organellesData).forEach(([key, org]) => {
+                const coord = org.coords[currentCell];
+                if (coord) {
+                    // Contenedor principal de la etiqueta del mapa
+                    const labelDiv = document.createElement('div');
+                    labelDiv.className = `map-label ${activeOrganelle === key ? 'pin-selected' : ''}`;
+                    labelDiv.style.left = `${coord.x}%`;
+                    labelDiv.style.top = `${coord.y}%`;
+
+                    // Burbuja de pin con emoji
+                    const bubble = document.createElement('button');
+                    bubble.className = `pin-bubble text-white font-extrabold transition-all flex items-center justify-center pointer-events-auto`;
+                    
+                    if (org.presence === 'both') {
+                        bubble.classList.add('bg-purple-500');
+                    } else if (org.presence === 'animal') {
+                        bubble.classList.add('bg-pink-500');
+                    } else {
+                        bubble.classList.add('bg-emerald-500');
+                    }
+
+                    bubble.innerText = org.emoji;
+                    bubble.onclick = (e) => {
+                        e.stopPropagation();
+                        selectOrganelle(key);
+                    };
+
+                    // Texto permanente inferior con el nombre bien identificado para estudio del niño
+                    const textBadge = document.createElement('div');
+                    textBadge.className = "pin-text";
+                    textBadge.innerText = org.name.replace(/🤖|🧠|🔋|☀️|💧|📦|🏗️|🛡️|👮|🧹|🍮/, '').trim();
+
+                    labelDiv.appendChild(bubble);
+                    labelDiv.appendChild(textBadge);
+                    overlay.appendChild(labelDiv);
+                }
+            });
+        }
+
+        // Directorio rápido inferior
+        function renderQuickDirectory() {
+            const directory = document.getElementById('quick-directory');
+            directory.innerHTML = '';
+
+            Object.entries(organellesData).forEach(([key, org]) => {
+                const isPresent = org.coords[currentCell] !== null;
+                if (isPresent) {
+                    const btn = document.createElement('button');
+                    btn.onclick = () => selectOrganelle(key);
+                    btn.className = `flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all border shadow-sm ${
+                        activeOrganelle === key 
+                        ? 'bg-emerald-600 text-white border-emerald-700 scale-105' 
+                        : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
+                    }`;
+                    btn.innerHTML = `<span>${org.emoji}</span> <span>${org.name.replace(/🤖|🧠|🔋|☀️|💧|📦|🏗️|🛡️|👮|🧹|🍮/, '').trim()}</span>`;
+                    directory.appendChild(btn);
+                }
+            });
+        }
+
+        // Selección de un Distrito Celular
+        function selectOrganelle(key, sound = true) {
+            activeOrganelle = key;
+            const org = organellesData[key];
+
+            if (sound) playToneSuccess();
+
+            renderLabelsAndPins();
+            renderQuickDirectory();
+
+            document.getElementById('org-name').innerText = org.name;
+            document.getElementById('org-analogy').innerText = org.analogy;
+            document.getElementById('org-desc').innerText = org.desc;
+            document.getElementById('org-func').innerText = org.function;
+            document.getElementById('org-importance').innerText = org.importance;
+
+            const presenceBadge = document.getElementById('org-presence');
+            if (org.presence === 'both') {
+                presenceBadge.innerText = "¡En Ambas Ciudades! 🦁🌿";
+                presenceBadge.className = "text-[10px] font-black px-2.5 py-1 rounded-full text-white bg-purple-500 shadow-sm";
+            } else if (org.presence === 'animal') {
+                presenceBadge.innerText = "Solo Ciudad Animal 🦁";
+                presenceBadge.className = "text-[10px] font-black px-2.5 py-1 rounded-full text-white bg-pink-500 shadow-sm";
+            } else {
+                presenceBadge.innerText = "Solo Ciudad Vegetal 🌿";
+                presenceBadge.className = "text-[10px] font-black px-2.5 py-1 rounded-full text-white bg-emerald-500 shadow-sm";
+            }
+
+            // Otorgar estrellas por exploración por primera vez
+            if (!localStorage.getItem(`cel_polis_exp_${key}`)) {
+                localStorage.setItem(`cel_polis_exp_${key}`, 'true');
+                addStars(2);
+                showToast(`¡Excelente inspección! Investigaste el distrito de: ${org.name}. +2 Estrellas ⭐`, "🔍");
+            }
+
+            switchRightTab('info');
+        }
+
+        function addStars(num) {
+            stars += num;
+            localStorage.setItem('cel_polis_stars', stars);
+            document.getElementById('star-count').innerText = stars;
+        }
+
+        // Cambio de pestañas en la columna derecha
+        function switchRightTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach((sec) => {
+                if (sec.id === `sec-${tabId}`) {
+                    sec.classList.remove('hidden');
+                } else {
+                    sec.classList.add('hidden');
+                }
+            });
+
+            const tabs = ['info', 'permeability', 'quiz', 'notes'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-sec-${t}`);
+                if (t === tabId) {
+                    btn.className = "font-extrabold text-xs px-3 py-2 rounded-xl transition-all text-emerald-700 bg-emerald-100 border-2 border-emerald-300 shadow-sm shrink-0";
+                } else {
+                    btn.className = "font-extrabold text-xs px-3 py-2 rounded-xl transition-all text-slate-500 hover:text-emerald-700 dark:text-slate-400 dark:hover:text-emerald-400 shrink-0";
+                }
+            });
+        }
+
+        const customsCargoPool = [
+            { emoji: "💧", name: "Agua Pura", desc: "La célula la necesita para que la vacuola y el citoplasma estén saludables.", isGood: true },
+            { emoji: "👾", name: "Virus Maligno", desc: "Un invasor que quiere piratear las instrucciones del núcleo.", isGood: false },
+            { emoji: "🍎", name: "Glucosa (Azúcares)", desc: "El combustible directo que las mitocondrias transforman en energía.", isGood: true },
+            { emoji: "🌫️", name: "Toxinas de Humo", desc: "Desechos sucios del exterior que asfixian el citoplasma.", isGood: false },
+            { emoji: "🌬️", name: "Oxígeno", desc: "El gas necesario para que las centrales eléctricas puedan respirar.", isGood: true },
+            { emoji: "👿", name: "Bacteria Invasora", desc: "Ladrona molecular que intenta alimentarse de los orgánulos.", isGood: false }
+        ];
+
+        let customsIndex = 0;
+        let customsStreak = 0;
+        let customsRecord = parseInt(localStorage.getItem('cel_customs_record') || '0');
+        document.getElementById('customs-record').innerText = `Récord: ${customsRecord}`;
+
+        function loadNextCustomsCargo() {
+            customsIndex = Math.floor(Math.random() * customsCargoPool.length);
+            const cargo = customsCargoPool[customsIndex];
+
+            document.getElementById('customs-emoji').innerText = cargo.emoji;
+            document.getElementById('customs-name').innerText = cargo.name;
+            document.getElementById('customs-type').innerText = cargo.desc;
+        }
+
+        function handleCustomsDecision(allowEntry) {
+            const cargo = customsCargoPool[customsIndex];
+            const isCorrect = (allowEntry && cargo.isGood) || (!allowEntry && !cargo.isGood);
+
+            if (isCorrect) {
+                customsStreak++;
+                playToneSuccess();
+                addStars(1);
+                showToast("¡Decisión correcta! Mantienes a la célula protegida. +1 Estrella ⭐", "👮");
+                
+                if (customsStreak > customsRecord) {
+                    customsRecord = customsStreak;
+                    localStorage.setItem('cel_customs_record', customsRecord);
+                    document.getElementById('customs-record').innerText = `Récord: ${customsRecord}`;
+                }
+            } else {
+                customsStreak = 0;
+                playToneError();
+                showToast("¡Oh no! Decisión incorrecta. ¡Peligro de contaminación! 🚨", "🚨");
+            }
+
+            document.getElementById('customs-streak').innerText = customsStreak;
+            loadNextCustomsCargo();
+        }
+
+        const quizQuestionsPool = [
+            {
+                q: "👮 LA ADUANA SELECTIVA: ¿Cómo se llama la inteligente capa flexible que rodea a todas las células y decide quién entra y quién sale?",
+                options: ["El Suelo de Gelatina", "La Membrana Celular", "El Panel Solar", "La Gran Muralla de Piedra"],
+                correct: 1
+            },
+            {
+                q: "🏰 EL ESCUDO RIGIDO: ¿Qué capa protectora externa hecha de celulosa da soporte y mantiene firmes a las células vegetales?",
+                options: ["La Pared Celular", "El Núcleo", "El Camión de Basura", "La Membrana Interna"],
+                correct: 0
+            },
+            {
+                q: "🏛️ EL AYUNTAMIENTO: ¿Cuál es la parte que dirige todas las actividades celulares y guarda el manual del ADN?",
+                options: ["Las Mitocondrias", "El Aparato de Golgi", "El Núcleo Celular", "La Gran Vacuola"],
+                correct: 2
+            },
+            {
+                q: "🔋 LA ENERGÍA CELULAR: ¿Qué central se encarga de realizar la respiración celular para producir energía química (ATP)?",
+                options: ["Los Cloroplastos", "Las Mitocondrias", "El Citoplasma", "El Aparato de Golgi"],
+                correct: 1
+            },
+            {
+                q: "☀️ LA COCINA SOLAR: ¿Qué orgánulo exclusivo vegetal absorbe los rayos del sol para cocinar glucosa mediante fotosíntesis?",
+                options: ["El Cloroplasto", "El Lisosoma", "La Vacuola", "La Membrana"],
+                correct: 0
+            }
+        ];
+
+        let quizQuestions = [];
+        let currentQuestionIdx = 0;
+        let quizScore = 0;
+
+        function startQuiz() {
+            quizQuestions = [...quizQuestionsPool].sort(() => 0.5 - Math.random());
+            currentQuestionIdx = 0;
+            quizScore = 0;
+
+            document.getElementById('quiz-intro-view').classList.add('hidden');
+            document.getElementById('quiz-results-view').classList.add('hidden');
+            document.getElementById('quiz-q-view').classList.remove('hidden');
+
+            renderQuizQuestion();
+            playSound(390, 150, 'triangle');
+        }
+
+        function renderQuizQuestion() {
+            const qData = quizQuestions[currentQuestionIdx];
+            document.getElementById('quiz-q-index').innerText = `PREGUNTA ${currentQuestionIdx + 1} DE 5`;
+            document.getElementById('quiz-q-score').innerText = `🌟 ESTRELLAS: ${quizScore * 5}`;
+            document.getElementById('quiz-q-text').innerText = qData.q;
+
+            const progress = ((currentQuestionIdx) / 5) * 100;
+            document.getElementById('quiz-progress-bar').style.width = `${progress}%`;
+
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            qData.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-2 border-slate-200 dark:border-slate-700 hover:border-emerald-400 p-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all transform active:scale-95 flex items-center gap-2";
+                btn.innerHTML = `<span class="bg-emerald-100 dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black shrink-0">${String.fromCharCode(65 + idx)}</span> <span class="flex-1">${opt}</span>`;
+                btn.onclick = () => selectQuizOption(idx);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectQuizOption(selectedIdx) {
+            const qData = quizQuestions[currentQuestionIdx];
+            const buttons = document.querySelectorAll('#quiz-options button');
+
+            buttons.forEach(b => b.disabled = true);
+
+            if (selectedIdx === qData.correct) {
+                buttons[selectedIdx].className = "w-full text-left bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-100 border-2 border-emerald-400 p-2.5 rounded-xl font-black text-xs sm:text-sm flex items-center gap-2 animate-pulse";
+                quizScore++;
+                playToneSuccess();
+                showToast("¡Buen razonamiento! +5 Estrellas ⭐", "⭐");
+            } else {
+                buttons[selectedIdx].className = "w-full text-left bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-100 border-2 border-rose-400 p-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2";
+                buttons[qData.correct].className = "w-full text-left bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-100 border-2 border-emerald-400 p-2.5 rounded-xl font-black text-xs sm:text-sm flex items-center gap-2";
+                playToneError();
+                showToast("¡Incorrecto! No te rindas.", "❌");
+            }
+
+            setTimeout(() => {
+                currentQuestionIdx++;
+                if (currentQuestionIdx < 5) {
+                    renderQuizQuestion();
+                } else {
+                    showQuizResults();
+                }
+            }, 2500);
+        }
+
+        function showQuizResults() {
+            document.getElementById('quiz-q-view').classList.add('hidden');
+            const resultsView = document.getElementById('quiz-results-view');
+            resultsView.classList.remove('hidden');
+
+            const starsEarned = quizScore * 5;
+            addStars(starsEarned);
+            document.getElementById('quiz-score-stars').innerText = starsEarned;
+
+            const emoji = document.getElementById('quiz-feedback-emoji');
+            const title = document.getElementById('quiz-feedback-title');
+
+            if (quizScore === 5) {
+                emoji.innerText = "👑🏆";
+                title.innerText = "¡Súper Inspector del Reino Celular!";
+                playToneFanfare();
+            } else if (quizScore >= 3) {
+                emoji.innerText = "🌟💪";
+                title.innerText = "¡Excelente Trabajo Patrullero!";
+                playSound(600, 200, 'sine');
+            } else {
+                emoji.innerText = "📚🕵️‍♂️";
+                title.innerText = "¡Sigue explorando la Ciudad!";
+                playSound(320, 250, 'triangle');
+            }
+        }
+
+        // Mostrar detalles de maqueta
+        function toggleMaquetInfo(num) {
+            const el = document.getElementById(`mq-info-${num}`);
+            el.classList.toggle('hidden');
+            playSound(400, 80, 'sine');
+        }
+
+        // Toasts visuales interactivos
+        function showToast(message, icon = '✨') {
+            const toast = document.getElementById('app-toast');
+            document.getElementById('toast-icon').innerText = icon;
+            document.getElementById('toast-message').innerText = message;
+
+            toast.className = "fixed bottom-4 right-4 bg-slate-900 text-white text-xs font-black px-4 py-2.5 rounded-xl shadow-2xl z-[1000] transform translate-y-0 opacity-100 transition-all duration-300 pointer-events-none flex items-center gap-2";
+            
+            setTimeout(() => {
+                toast.className = "fixed bottom-4 right-4 bg-slate-900 text-white text-xs font-black px-4 py-2.5 rounded-xl shadow-2xl z-[1000] transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-2";
+            }, 3000);
+        }
+
+        function resetQuiz() {
+            document.getElementById('quiz-results-view').classList.add('hidden');
+            document.getElementById('quiz-intro-view').classList.remove('hidden');
+        }
+
+        // Carga Automática Inicializada
+        window.addEventListener('DOMContentLoaded', () => {
+            selectOrganelle('nucleus', false); 
+            loadNextCustomsCargo();
+        });
+    </script>
+</body>
+</html>
